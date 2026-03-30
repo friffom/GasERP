@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Voucher Ruta #{{ liq.hoja_ruta.id }} - {{ liq.hoja_ruta.chofer.nombre }}</title>
+    <style>
+        /* Estilos optimizados para ticketera térmica o media página */
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            /* Letra de ticket clásico */
+            margin: 0;
+            padding: 20px;
+            color: #000;
+            background-color: #fff;
+            max-width: 400px;
+            /* Ancho de ticket de boleta */
+            margin: auto;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .bold {
+            font-weight: bold;
+        }
+
+        .header {
+            border-bottom: 2px dashed #000;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 20px;
+            text-transform: uppercase;
+        }
+
+        .header p {
+            margin: 3px 0;
+            font-size: 13px;
+        }
+
+        .info-box {
+            border: 1px solid #000;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .info-box div {
+            margin-bottom: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        th,
+        td {
+            padding: 4px 2px;
+        }
+
+        th {
+            border-bottom: 1px solid #000;
+            text-transform: uppercase;
+            text-align: left;
+        }
+
+        td.money {
+            text-align: right;
+        }
+
+        th.money {
+            text-align: right;
+        }
+
+        .section-title {
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-top: 1px dashed #000;
+            border-bottom: 1px dashed #000;
+            padding: 5px 0;
+            margin: 15px 0 10px;
+            font-size: 14px;
+        }
+
+        .totals-box {
+            border-top: 2px solid #000;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .grand-total {
+            font-size: 18px;
+            font-weight: bold;
+            border-top: 2px dashed #000;
+            border-bottom: 2px dashed #000;
+            padding: 10px 0;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .signature-area {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .line {
+            border-top: 1px solid #000;
+            width: 80%;
+            margin: 0 auto 5px;
+        }
+
+        .btn-print {
+            display: block;
+            background-color: #000;
+            color: #fff;
+            padding: 10px;
+            text-align: center;
+            text-decoration: none;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+            margin-bottom: 20px;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <button class="btn-print no-print" onclick="window.print()">🖨️ Imprimir Ticket de Liquidación</button>
+
+    <div class="header text-center">
+        <h1>FRANCO GAS</h1>
+        <p>REPORTE DE CUADRATURA DIARIA</p>
+        <p>VOUCHER NO VÁLIDO COMO BOLETA</p>
+    </div>
+
+    <div class="info-box">
+        <div><span class="bold">Ruta N°:</span> {{ liq.hoja_ruta.id }}</div>
+        <div><span class="bold">Fecha:</span> {{ liq.hoja_ruta.fecha|date:"d/m/Y" }}</div>
+        <div><span class="bold">Patente:</span> {{ liq.hoja_ruta.camion.patente }}</div>
+        <div><span class="bold">Responsable:</span> {{ liq.hoja_ruta.chofer.nombre }}</div>
+        <div><span class="bold">Estado:</span> {{ liq.get_estado_display }}</div>
+    </div>
+
+    <!-- SECCIÓN VENTAS (ENTREGA DE GAS) -->
+    <div class="section-title">DETALLE SALIDA DE GAS (VENTAS)</div>
+    <table>
+        <thead>
+            <tr>
+                <th>CANT x TIPO</th>
+                <th class="money">PRECIO</th>
+                <th class="money">TOTAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for venta in ventas %}
+            <tr>
+                <td>{{ venta.cantidad }}x {{ venta.producto.nombre|truncatechars:15 }}</td>
+                <td class="money">${{ venta.precio_unitario_cobrado }}</td>
+                <td class="money">${{ venta.subtotal }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="text-center">-- Sin salidas registradas --</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- SECCIÓN RETORNOS (FIERROS VACÍOS O NUEVOS) -->
+    <div class="section-title">FIERROS RETORNADOS (A PATIO)</div>
+    <table>
+        <thead>
+            <tr>
+                <th>CILINDRO</th>
+                <th class="text-center">CANTIDAD</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for retorno in retornos %}
+            <tr>
+                <td>{{ retorno.tipo_envase.nombre }}</td>
+                <td class="text-center">{{ retorno.cantidad }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" class="text-center">-- Ningún envase volvió --</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- SECCIÓN PAGOS (EL DINERO FISICO O CHEQUES) -->
+    <div class="section-title">RECAUDACIÓN DETALLADA (INGRESOS)</div>
+    <table>
+        <thead>
+            <tr>
+                <th>MÉTODO</th>
+                <th>FOLIO</th>
+                <th class="money">MONTO</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pago in pagos %}
+            <tr>
+                <td>{{ pago.metodo.nombre|truncatechars:12 }}</td>
+                <td>{{ pago.codigo_referencia|default:"-"|truncatechars:10 }}</td>
+                <td class="money">${{ pago.monto }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="text-center">-- El chofer no rindió plata --</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- RESULTADO DEL CIERRE (El corazón del Voucher) -->
+    <div class="totals-box">
+        <div class="totals-row">
+            <span class="bold">Total Venta Teórica:</span>
+            <span>+ ${{ liq.total_venta_teorica }}</span>
+        </div>
+        <div class="totals-row">
+            <span class="bold">Total Recaudado (Mesa):</span>
+            <span>- ${{ liq.total_recaudado }}</span>
+        </div>
+
+        <div class="grand-total">
+            {% if liq.diferencia_final == 0 %}
+            CUADRATURA PERFECTA ($0)
+            {% elif liq.diferencia_final > 0 %}
+            <span style="color:red;">❌ DEFICIT: FALTAN ${{ liq.diferencia_final }}</span>
+            {% else %}
+            <span style="color:blue;">✅ EXCEDENTE: SOBRAN ${{ liq.diferencia_final|stringformat:"d"|slice:"1:" }}</span>
+            {% endif %}
+        </div>
+
+        {% if liq.diferencia_final > 0 %}
+        <div class="text-center" style="font-size:11px; margin-bottom:10px;">
+            * El déficit ha sido abonado como Cargo Vivo en la cuenta corriente del chofer (Actor Financiero) y deberá
+            ser descontado de su liquidación.
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="signature-area">
+        <div class="line"></div>
+        <div>FIRMA CONFORMIDAD CHOFER</div>
+        <div style="margin-top:3px; font-weight:bold;">{{ liq.hoja_ruta.chofer.rut }}</div>
+    </div>
+
+    <div class="signature-area" style="margin-top: 30px;">
+        <div class="line"></div>
+        <div>REVISADO POR CAJA/OFICINA</div>
+        <div style="margin-top:3px;">Hora de Cierre: {{ liq.fecha_hora_cierre|date:"H:i - d/M/y"|default:"EN PROCESO" }}
+        </div>
+    </div>
+
+    <div style="text-align:center; font-size:10px; margin-top:20px; border-top:1px dashed #000; padding-top:5px;">
+        ERP Franco Gas - Emisión Automática
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Cartola Financiera - {{ cliente.razon_social }}</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 40px;
+            color: #333;
+            background-color: #fff;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #222;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .company-details h1 {
+            margin: 0;
+            font-size: 28px;
+            color: #d32f2f;
+        }
+
+        .company-details p {
+            margin: 5px 0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .document-info {
+            text-align: right;
+        }
+
+        .document-info h2 {
+            margin: 0;
+            font-size: 22px;
+            color: #222;
+            text-transform: uppercase;
+        }
+
+        .document-info p {
+            margin: 5px 0;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .client-box {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+
+        .client-box h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 5px;
+        }
+
+        .client-box p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            color: #333;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .table-money th.money,
+        .table-money td.money {
+            text-align: right;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+        }
+
+        .total-row {
+            background-color: #e8eaf6;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .summary-boxes {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            page-break-inside: avoid;
+        }
+
+        .summary-box {
+            width: 48%;
+            border: 2px solid #222;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-box.debt {
+            border-color: #d32f2f;
+            background-color: #fff8f8;
+        }
+
+        .summary-box.inventory {
+            border-color: #1976d2;
+            background-color: #f3f8ff;
+        }
+
+        .summary-box h4 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            text-transform: uppercase;
+        }
+
+        .summary-box .big-number {
+            font-size: 32px;
+            font-weight: 800;
+            margin: 10px 0;
+        }
+
+        .debt .big-number {
+            color: #d32f2f;
+        }
+
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+            page-break-inside: avoid;
+        }
+
+        .signature-line {
+            width: 250px;
+            border-bottom: 1px solid #333;
+            margin: 60px auto 10px;
+        }
+
+        /* Ocultar botones e interfaz inútil al imprimir */
+        @media print {
+            body {
+                padding: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        .btn-print {
+            display: inline-block;
+            background-color: #28a745;
+            color: #fff;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+    <button class="btn-print no-print" onclick="window.print()">🖨️ Imprimir Cartola</button>
+
+    <div class="header">
+        <div class="company-details">
+            <h1>DISTRIBUIDORA FRANCO GAS</h1>
+            <p>Operaciones y Logística Integrada</p>
+            <p>Teléfono: +56 9 0000 0000</p>
+        </div>
+        <div class="document-info">
+            <h2>ESTADO DE CUENTA</h2>
+            <p>Fecha de Emisión: {{ fecha_hoy|date:"d M Y, H:i" }}</p>
+            <p style="color: #666; font-weight: normal;">Documento Tributariamente No Válido</p>
+        </div>
+    </div>
+
+    <div class="client-box">
+        <h3>Datos del Cliente Asociado</h3>
+        <p><strong>Razón Social:</strong> {{ cliente.razon_social }}</p>
+        <p><strong>RUT Comercial:</strong> {{ cliente.rut }}</p>
+        <p><strong>Dirección Vigente:</strong> {{ cliente.direccion|default:"No Registrada" }}</p>
+        <p><strong>Línea de Crédito Otorgada:</strong> ${{ cliente.cupo_credito_pesos }}</p>
+    </div>
+
+    <h3 style="border-bottom: 2px solid #222; padding-bottom: 5px; display: inline-block;">Libro Mayor: Deudas en
+        Efectivo Vigentes</h3>
+    <table class="table-money">
+        <thead>
+            <tr>
+                <th>Fecha de Operación</th>
+                <th>Origen (Liquidación)</th>
+                <th>Concepto / Motivo</th>
+                <th class="money">Monto Original</th>
+                <th class="money">Saldo Inpago (Cargos)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cargo in cargos %}
+            <tr>
+                <td>{{ cargo.fecha_hora|date:"d/m/Y H:i" }}</td>
+                <td>{% if cargo.liquidacion_origen %}Ruta #{{ cargo.liquidacion_origen.hoja_ruta.id }} / Liq. #{{
+                    cargo.liquidacion_origen.id }}{% else %}Ajuste Manual{% endif %}</td>
+                <td>{{ cargo.motivo }}</td>
+                <td class="money">${{ cargo.monto }}</td>
+                <td class="money" style="color: #d32f2f;">${{ cargo.saldo_pendiente }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: #28a745; font-weight:bold;">¡Este cliente tiene sus
+                    Finanzas 100% al día y Cuadradas!</td>
+            </tr>
+            {% endfor %}
+            {% if deuda_total > 0 %}
+            <tr class="total-row">
+                <td colspan="4" style="text-align: right; text-transform: uppercase;">Total Dinero Exigible:</td>
+                <td class="money" style="color: #d32f2f;">${{ deuda_total }}</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <div class="summary-boxes">
+        <div class="summary-box debt">
+            <h4>Deuda Total en Dinero</h4>
+            <div class="big-number">${{ deuda_total }}</div>
+            <p style="font-size: 13px; color: #555;">Monto que el cliente debe depositar íntegramente de manera
+                exigible.</p>
+        </div>
+
+        <div class="summary-box inventory">
+            <h4>Inventario Secuestrado (Fierros)</h4>
+            <table style="margin-bottom: 0; margin-top: 15px;">
+                <thead>
+                    <tr>
+                        <th style="background-color: #1976d2; color: white;">Tipo de Cilindro</th>
+                        <th style="background-color: #1976d2; color: white; text-align: center;">Kilos Secuestrados</th>
+                        <th style="background-color: #1976d2; color: white; text-align: center;">Cantidad Pendiente</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fierro in fierros %}
+                    <tr>
+                        <td>{{ fierro.tipo_envase.nombre }}</td>
+                        <td style="text-align: center;">{{ fierro.tipo_envase.kilos }} Kg</td>
+                        <td style="text-align: center; font-weight: bold; color: #d32f2f; font-size: 16px;">{{
+                            fierro.saldo_envases }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #1976d2; font-weight:bold;">El cliente no debe
+                            ningún fierro a nuestro Patio.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="signature-line"></div>
+        <p><strong>{{ cliente.razon_social }} (Firma del Representante Legal)</strong></p>
+        <p>Al firmar este documento, reconoce las deudas contraídas tanto monetarias como la posesión física de los
+            envases propiedad de Distribuidora Franco detallados anteriormente.</p>
+        <p>Emisión generada por SISTEMA ERP MATRIZ AUTOMATIZADA.</p>
+    </div>
+</body>
+
+</html>

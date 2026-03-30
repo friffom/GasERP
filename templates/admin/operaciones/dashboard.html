@@ -1,0 +1,193 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}Dashboard Auditoría - Control Maestro{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .kpi-card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 20px;
+        color: white;
+    }
+
+    .kpi-title {
+        font-size: 1.1rem;
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+
+    .kpi-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-top: 10px;
+    }
+
+    .bg-danger-custom {
+        background: linear-gradient(135deg, #e53935 0%, #b71c1c 100%);
+    }
+
+    .bg-warning-custom {
+        background: linear-gradient(135deg, #fb8c00 0%, #e65100 100%);
+    }
+
+    .bg-success-custom {
+        background: linear-gradient(135deg, #43a047 0%, #1b5e20 100%);
+    }
+
+    .bg-info-custom {
+        background: linear-gradient(135deg, #0288d1 0%, #01579b 100%);
+    }
+
+    .bg-dark-custom {
+        background: linear-gradient(135deg, #424242 0%, #212121 100%);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-wrapper" style="padding: 20px;">
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="m-0 text-dark"><i class="fas fa-chart-line"></i> Dashboard de Alta Gerencia (Auditoría de
+                Activos)</h2>
+            <p class="text-muted">Resumen en tiempo real del estado de los activos físicos y la exposición financiera
+                por pérdidas.</p>
+        </div>
+    </div>
+
+    <!-- CICLO POR TIPO DE ENVASE -->
+    {% for data in container_data %}
+
+    <h3 class="mt-4 border-bottom pb-2 text-secondary"><i class="fas fa-database"></i> Reporte: {{ data.name }}</h3>
+
+    <div class="row mt-3">
+        <!-- Tarjeta 1: Deuda con la Planta -->
+        <div class="col-lg-3 col-6">
+            <div class="kpi-card bg-info-custom">
+                <div class="kpi-title">Deuda con Planta</div>
+                <div class="kpi-value">{{ data.plant_debt|default:"0" }} <small
+                        style="font-size:1rem;">Cilindros</small></div>
+                <div class="mt-2 text-white-50"><i class="fas fa-info-circle"></i> Lo que nos exigen legalmente.</div>
+            </div>
+        </div>
+
+        <!-- Tarjeta 2: Físicos en Patio / Camiones -->
+        <div class="col-lg-3 col-6">
+            <div class="kpi-card bg-success-custom">
+                <div class="kpi-title">Stock Físico Teórico</div>
+                <div class="kpi-value">{{ data.physical_inventory|default:"0" }} <small
+                        style="font-size:1rem;">Cilindros</small></div>
+                <div class="mt-2 text-white-50"><i class="fas fa-warehouse"></i> Lo que debería haber existiendo
+                    facturas.</div>
+            </div>
+        </div>
+
+        <!-- Tarjeta 3: Financiado/Deuda de Clientes -->
+        <div class="col-lg-3 col-6">
+            <div class="kpi-card bg-warning-custom">
+                <div class="kpi-title">Secuestrados en Cliente</div>
+                <div class="kpi-value">{{ data.customer_debt|default:"0" }} <small
+                        style="font-size:1rem;">Cilindros</small></div>
+                <div class="mt-2 text-white-50"><i class="fas fa-users"></i> Prestados a convenios.</div>
+            </div>
+        </div>
+
+        <!-- Tarjeta 4: MERMA TOTAL (EL REY DE LOS DATOS) -->
+        <div class="col-lg-3 col-6">
+            <div class="kpi-card {% if data.discrepancy > 0 %}bg-danger-custom{% else %}bg-dark-custom{% endif %}">
+                <div class="kpi-title">Fuga No Justificada</div>
+                <div class="kpi-value">{{ data.discrepancy|default:"0" }} <small
+                        style="font-size:1rem;">Perdidos</small></div>
+                <div class="mt-2 text-white-50">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    {% if data.discrepancy > 0 %}
+                    Pérdida Neta: ${{ data.lost_money }}
+                    {% else %}
+                    Todo en orden.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-warning">
+        No hay datos de envases para auditar.
+    </div>
+    {% endfor %}
+
+    <!-- GESTIÓN COMERCIAL (RANKING DE CHOFERES) -->
+    <h3 class="mt-5 border-bottom pb-2 text-secondary">
+        <i class="fas fa-trophy text-warning"></i> Ranking Comercial: {{ nombre_mes }} {{ ano_actual }}
+    </h3>
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="card-title">Kilos Totales Vendidos por Chofer (Rutas Selladas)</h3>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 10px">#</th>
+                                <th>Nombre del Chofer</th>
+                                <th>Volumen de Venta</th>
+                                <th style="width: 150px">Progreso</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in chofer_stats %}
+                            <tr>
+                                <td>{{ forloop.counter }}.</td>
+                                <td><strong>{{ stat.nombre }}</strong></td>
+                                <td><span class="badge badge-success" style="font-size: 1.1rem;">{{
+                                        stat.kilos|floatformat:0 }} Kilos</span></td>
+                                <td>
+                                    <div class="progress progress-xs">
+                                        {# Usando un ancho estático o puedes calcular el porcentaje sobre el primero si
+                                        quisieras en views. Aquí demostramos el UI. #}
+                                        <div class="progress-bar bg-warning" style="width: 75%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">No hay ventas selladas registradas en {{ nombre_mes
+                                    }}.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACCIONES RÁPIDAS -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header border-transparent">
+                    <h3 class="card-title">Herramientas Analíticas</h3>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <a href="{% url 'admin:operaciones_arqueoinventario_changelist' %}"
+                                class="btn btn-sm btn-outline-danger">Realizar Arqueo de Patio Ahora</a>
+                            <span class="text-muted ml-3">Si la fuga de cilindros es alta, envía al bodeguero a contar
+                                físicamente el patio y sellar la merma usando la "FASE 3 - Ajuste Inventario".</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
